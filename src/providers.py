@@ -332,6 +332,57 @@ def _openrouter_provider() -> ProviderConfig:
     )
 
 
+def _do_inference_provider() -> ProviderConfig:
+    """Create the default DigitalOcean Serverless Inference provider configuration.
+
+    DigitalOcean Inference exposes an OpenAI-compatible Chat Completions endpoint
+    at ``https://inference.do-ai.run/v1`` with Bearer-token auth, so the gateway
+    reuses the OpenAI translator (no new translator needed).
+    """
+    return ProviderConfig(
+        name="do_inference",
+        display_name="DigitalOcean Inference",
+        api_base="https://inference.do-ai.run/v1",
+        api_key_env_var="DO_INFERENCE_API_KEY",
+        auth_type=AuthType.BEARER_TOKEN,
+        default_model="meta-llama/Llama-3.3-70B-Instruct",
+        models={
+            "meta-llama/Llama-3.3-70B-Instruct": ModelConfig(
+                name="meta-llama/Llama-3.3-70B-Instruct",
+                display_name="LLaMA 3.3 70B Instruct (DO)",
+                max_tokens=8192,
+                supports_streaming=True,
+                supports_tools=True,
+                supports_vision=False,
+            ),
+            "meta-llama/Meta-Llama-3.1-8B-Instruct": ModelConfig(
+                name="meta-llama/Meta-Llama-3.1-8B-Instruct",
+                display_name="LLaMA 3.1 8B Instruct (DO)",
+                max_tokens=8192,
+                supports_streaming=True,
+                supports_tools=False,
+                supports_vision=False,
+            ),
+            "mistralai/Mistral-Small-24B-Instruct-2501": ModelConfig(
+                name="mistralai/Mistral-Small-24B-Instruct-2501",
+                display_name="Mistral Small 24B (DO)",
+                max_tokens=8192,
+                supports_streaming=True,
+                supports_tools=False,
+                supports_vision=False,
+            ),
+            "Qwen/QwQ-32B": ModelConfig(
+                name="Qwen/QwQ-32B",
+                display_name="QwQ 32B (DO)",
+                max_tokens=8192,
+                supports_streaming=True,
+                supports_tools=False,
+                supports_vision=False,
+            ),
+        },
+    )
+
+
 def _local_provider() -> ProviderConfig:
     """Create the default local/Ollama provider configuration."""
     return ProviderConfig(
@@ -362,6 +413,7 @@ _BUILTIN_PROVIDERS: dict[str, Callable[[], ProviderConfig]] = {
     "google": _google_provider,
     "bedrock": _bedrock_provider,
     "openrouter": _openrouter_provider,
+    "do_inference": _do_inference_provider,
     "local": _local_provider,
 }
 
@@ -369,6 +421,7 @@ _BUILTIN_PROVIDERS: dict[str, Callable[[], ProviderConfig]] = {
 # These allow users to run `provider add gemini` instead of `provider add google`.
 _PROVIDER_ALIASES: dict[str, str] = {
     "gemini": "google",
+    "digitalocean": "do_inference",
 }
 
 

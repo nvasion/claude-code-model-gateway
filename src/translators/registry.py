@@ -99,7 +99,7 @@ class TranslatorRegistry:
         Returns ``None`` if *name* is not a known built-in.
         """
         # Import lazily to avoid circular imports and startup overhead
-        if name in ("openai", "openrouter", "local"):
+        if name in ("openai", "openrouter", "local", "do_inference", "digitalocean"):
             from src.translators.openai import OpenAITranslator
 
             return OpenAITranslator()

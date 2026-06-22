@@ -64,6 +64,31 @@ class TestBuiltinProviders:
         assert provider.name == "openai"
         assert isinstance(provider, ProviderConfig)
 
+    def test_do_inference_is_canonical_provider(self):
+        """DigitalOcean Inference is a built-in, OpenAI-compatible provider."""
+        names = list_builtin_providers()
+        assert "do_inference" in names
+        # "digitalocean" is an alias, not a canonical name.
+        assert "digitalocean" not in names
+
+    def test_get_do_inference_provider(self):
+        """do_inference resolves to the DO Inference OpenAI-compatible config."""
+        provider = get_builtin_provider("do_inference")
+        assert provider is not None
+        assert provider.name == "do_inference"
+        assert provider.api_base == "https://inference.do-ai.run/v1"
+        assert provider.api_key_env_var == "DO_INFERENCE_API_KEY"
+        assert provider.auth_type == AuthType.BEARER_TOKEN
+        assert provider.default_model == "meta-llama/Llama-3.3-70B-Instruct"
+        assert "meta-llama/Llama-3.3-70B-Instruct" in provider.models
+
+    def test_digitalocean_alias_resolves(self):
+        """The 'digitalocean' alias resolves to the do_inference config."""
+        provider = get_builtin_provider("digitalocean")
+        assert provider is not None
+        assert provider.name == "do_inference"
+        assert "digitalocean" in list_builtin_providers(include_aliases=True)
+
     def test_get_nonexistent_provider(self):
         """Test that nonexistent provider returns None."""
         assert get_builtin_provider("nonexistent") is None

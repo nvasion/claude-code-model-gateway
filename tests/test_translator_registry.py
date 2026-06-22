@@ -96,6 +96,18 @@ class TestRegistryBuiltinProviders:
         assert t is not None
         assert isinstance(t, OpenAITranslator)
 
+    def test_get_do_inference(self, registry):
+        """DigitalOcean Inference uses the OpenAI-compatible translator (no new translator)."""
+        t = registry.get("do_inference")
+        assert t is not None
+        assert isinstance(t, OpenAITranslator)
+
+    def test_get_digitalocean_alias(self, registry):
+        """The digitalocean alias also resolves to the OpenAI translator."""
+        t = registry.get("digitalocean")
+        assert t is not None
+        assert isinstance(t, OpenAITranslator)
+
     def test_openrouter_in_list_providers(self, registry):
         """openrouter should appear in the list of known providers."""
         assert "openrouter" in registry.list_providers()
