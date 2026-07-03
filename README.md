@@ -174,6 +174,32 @@ docker-compose up -d
 | `GATEWAY_DEFAULT_PROVIDER` | Gateway runtime | Override default provider |
 | `GATEWAY_LOG_LEVEL` | Gateway runtime | Override log level |
 | `GATEWAY_TIMEOUT` | Gateway runtime | Override request timeout (seconds) |
+| `DO_INFERENCE_API_KEY` | DO Inference provider | DigitalOcean Serverless Inference key |
+| `GATEWAY_REMOTE_CONFIG_URL` | Remote config pull | URL of a remote gateway config document — enables the pull poller on `route serve` |
+| `GATEWAY_REMOTE_CONFIG_TOKEN` | Remote config pull | Bearer token expected by the remote endpoint |
+| `GATEWAY_REMOTE_CONFIG_INTERVAL` | Remote config pull | Seconds between pulls (default 60, min 5) |
+
+### Remote config pull (centrally managed routing)
+
+When `GATEWAY_REMOTE_CONFIG_URL` (+ `GATEWAY_REMOTE_CONFIG_TOKEN`) is set,
+`route serve` polls the URL and applies the providers, routing rules, and
+default provider it returns — no manual `route add` needed. A bare base URL
+assumes the `/api/gateway/config` path; a URL with a path is used as-is. The
+pulled config is hot-applied to the running server and persisted to the config
+file (`-c` or `GATEWAY_CONFIG`) when one is set. The remote never sends
+credentials: the provider API keys above must still be present in the
+gateway's environment.
+
+Any producer that serves the JSON contract (documented in
+`src/remote_config.py`) works — a config service, a static file behind nginx,
+or an orchestrator such as [AI Project Factory](https://factory-nexus.ai),
+which renders the document from its admin model catalog.
+
+```bash
+GATEWAY_REMOTE_CONFIG_URL=http://127.0.0.1:8080 \
+GATEWAY_REMOTE_CONFIG_TOKEN=<token> \
+claude-code-model-gateway route serve --port 3001
+```
 
 Run `claude-code-model-gateway config env-check` to verify all required variables are set for your configured providers.
 

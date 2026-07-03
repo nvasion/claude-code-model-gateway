@@ -13,9 +13,13 @@ Group=claude-gateway
 EnvironmentFile=-/etc/claude-code-model-gateway/environment
 WorkingDirectory=/opt/claude-code-model-gateway
 
-# Service executable — uses the installed CLI entry point
+# Service executable — uses the installed CLI entry point.
+# `route serve` is the multi-provider routing gateway (model→provider rules);
+# the old `gateway` command was an Anthropic-only passthrough with no routing.
+# GATEWAY_REMOTE_CONFIG_URL / GATEWAY_REMOTE_CONFIG_TOKEN / GATEWAY_REMOTE_CONFIG_INTERVAL
+# from the environment file enable the remote config pull poller (Click envvar).
 ExecStartPre=/opt/claude-code-model-gateway/venv/bin/claude-code-model-gateway version
-ExecStart=/opt/claude-code-model-gateway/venv/bin/claude-code-model-gateway gateway \
+ExecStart=/opt/claude-code-model-gateway/venv/bin/claude-code-model-gateway route serve \
     --host ${GATEWAY_HOST:-0.0.0.0} \
     --port ${GATEWAY_PORT:-8080} \
     --timeout ${GATEWAY_TIMEOUT:-300} \
