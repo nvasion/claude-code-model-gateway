@@ -24,7 +24,7 @@ EnvironmentFile=-/etc/claude-code-model-gateway/environment.%i
 WorkingDirectory=/opt/claude-code-model-gateway
 
 ExecStartPre=/opt/claude-code-model-gateway/venv/bin/claude-code-model-gateway version
-ExecStart=/opt/claude-code-model-gateway/venv/bin/claude-code-model-gateway gateway \
+ExecStart=/opt/claude-code-model-gateway/venv/bin/claude-code-model-gateway route serve \
     --host ${GATEWAY_HOST:-0.0.0.0} \
     --port %i \
     --timeout ${GATEWAY_TIMEOUT:-300} \

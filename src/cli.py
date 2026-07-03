@@ -610,7 +610,11 @@ def _print_config_text(config_obj):
         click.echo(f"Providers ({len(config_obj.providers)}):")
         click.echo("-" * 50)
         for name, provider in sorted(config_obj.providers.items()):
-            status = click.style("enabled", fg="green") if provider.enabled else click.style("disabled", fg="red")
+            status = (
+                click.style("enabled", fg="green")
+                if provider.enabled
+                else click.style("disabled", fg="red")
+            )
             default_marker = " *" if name == config_obj.default_provider else ""
             click.echo(f"  {provider.display_name} ({name}){default_marker} [{status}]")
             click.echo(f"    API base:     {provider.api_base}")
@@ -629,7 +633,9 @@ def _print_config_text(config_obj):
                     if model.supports_vision:
                         features.append("vision")
                     feature_str = ", ".join(features) if features else "basic"
-                    click.echo(f"      - {model.display_name} ({model_name}) [{feature_str}]")
+                    click.echo(
+                        f"      - {model.display_name} ({model_name}) [{feature_str}]"
+                    )
             click.echo()
     else:
         click.echo("No providers configured.")
@@ -852,16 +858,16 @@ def config_schema(field: Optional[str], category: Optional[str], fmt: str):
                 f"  Allowed:     {', '.join(schema_field.constraint.allowed_values)}"
             )
         if schema_field.examples:
-            click.echo(f"  Examples:    {', '.join(str(e) for e in schema_field.examples)}")
+            click.echo(
+                f"  Examples:    {', '.join(str(e) for e in schema_field.examples)}"
+            )
         if schema_field.deprecated:
             click.secho(
                 f"  DEPRECATED:  {schema_field.deprecation_message or 'This field is deprecated.'}",
                 fg="yellow",
             )
         if schema_field.children:
-            child_names = [
-                k for k in schema_field.children if k != "*"
-            ]
+            child_names = [k for k in schema_field.children if k != "*"]
             if child_names:
                 click.echo(f"  Children:    {', '.join(sorted(child_names))}")
         return
@@ -981,7 +987,10 @@ def config_lint(
     except ConfigError as e:
         if fmt == "json":
             click.echo(
-                json_mod.dumps({"file": str(path or "auto"), "error": str(e), "messages": []}, indent=2)
+                json_mod.dumps(
+                    {"file": str(path or "auto"), "error": str(e), "messages": []},
+                    indent=2,
+                )
             )
         else:
             click.secho(f"Error: {e}", fg="red", err=True)
@@ -991,6 +1000,7 @@ def config_lint(
 
     # Determine display path
     from src.config import find_config_file
+
     resolved_path = path or find_config_file()
     file_label = str(resolved_path) if resolved_path else "<config>"
 
@@ -1039,9 +1049,17 @@ def config_lint(
 
     summary_parts = []
     if errors:
-        summary_parts.append(click.style(f"✗ {errors} error{'s' if errors != 1 else ''}", fg="red", bold=True))
+        summary_parts.append(
+            click.style(
+                f"✗ {errors} error{'s' if errors != 1 else ''}", fg="red", bold=True
+            )
+        )
     if warnings:
-        summary_parts.append(click.style(f"⚠ {warnings} warning{'s' if warnings != 1 else ''}", fg="yellow"))
+        summary_parts.append(
+            click.style(
+                f"⚠ {warnings} warning{'s' if warnings != 1 else ''}", fg="yellow"
+            )
+        )
     if infos:
         summary_parts.append(click.style(f"ℹ {infos} info", fg="cyan"))
 
@@ -1113,9 +1131,12 @@ def config_doctor(config_file: Optional[str], fmt: str, check_env: bool):
     path = Path(config_file) if config_file else None
     if path is None:
         from src.config import find_config_file
+
         path = find_config_file()
 
-    checks = []  # list of {"name": ..., "passed": ..., "message": ..., "details": [...]}
+    checks = (
+        []
+    )  # list of {"name": ..., "passed": ..., "message": ..., "details": [...]}
 
     # ---- Check 1: Parse ----
     raw_data: dict = {}
@@ -1153,7 +1174,11 @@ def config_doctor(config_file: Optional[str], fmt: str, check_env: bool):
             "name": "schema",
             "description": "All fields pass type and constraint validation",
             "passed": schema_passed,
-            "message": "Schema is valid." if schema_passed else f"{len(schema_errors)} schema error(s).",
+            "message": (
+                "Schema is valid."
+                if schema_passed
+                else f"{len(schema_errors)} schema error(s)."
+            ),
             "details": schema_errors,
         }
     )
@@ -1203,7 +1228,9 @@ def config_doctor(config_file: Optional[str], fmt: str, check_env: bool):
             "name": "production",
             "description": "Configuration meets production-readiness standards",
             "passed": prod_ok,
-            "message": "Production checks passed." if prod_ok else "Production checks failed.",
+            "message": (
+                "Production checks passed." if prod_ok else "Production checks failed."
+            ),
             "details": prod_details,
         }
     )
@@ -1296,7 +1323,9 @@ def _emit_doctor_report(
             all_passed = False
 
     if all_passed:
-        click.secho("  ✓ All checks passed. Configuration is healthy.", fg="green", bold=True)
+        click.secho(
+            "  ✓ All checks passed. Configuration is healthy.", fg="green", bold=True
+        )
     else:
         failed_names = [c["name"] for c in checks if not c["passed"]]
         click.secho(
@@ -1372,7 +1401,9 @@ def config_export(
         raise SystemExit(1)
 
     if dst_path.exists() and not force:
-        click.echo(f"Error: '{dst_path}' already exists. Use --force to overwrite.", err=True)
+        click.echo(
+            f"Error: '{dst_path}' already exists. Use --force to overwrite.", err=True
+        )
         raise SystemExit(1)
 
     try:
@@ -1480,7 +1511,9 @@ def config_env_check(config_file: Optional[str], fmt: str, show_all: bool):
         )
 
     if fmt == "json":
-        missing = [e for e in env_entries if e["status"] in ("missing", "missing-config")]
+        missing = [
+            e for e in env_entries if e["status"] in ("missing", "missing-config")
+        ]
         click.echo(
             json_mod.dumps(
                 {
@@ -1491,7 +1524,9 @@ def config_env_check(config_file: Optional[str], fmt: str, show_all: bool):
                 indent=2,
             )
         )
-        all_set = all(e["status"] not in ("missing", "missing-config") for e in env_entries)
+        all_set = all(
+            e["status"] not in ("missing", "missing-config") for e in env_entries
+        )
         raise SystemExit(0 if all_set else 1)
 
     # Text output
@@ -1508,19 +1543,27 @@ def config_env_check(config_file: Optional[str], fmt: str, show_all: bool):
         if status == "set":
             if show_all:
                 icon = click.style("✓", fg="green")
-                click.echo(f"  {icon}  {entry['provider']:<20} ${entry['env_var']} is set")
+                click.echo(
+                    f"  {icon}  {entry['provider']:<20} ${entry['env_var']} is set"
+                )
         elif status == "missing":
             all_set = False
             icon = click.style("✗", fg="red", bold=True)
-            click.echo(f"  {icon}  {entry['provider']:<20} ${entry['env_var']} is NOT set")
+            click.echo(
+                f"  {icon}  {entry['provider']:<20} ${entry['env_var']} is NOT set"
+            )
         elif status == "missing-config":
             all_set = False
             icon = click.style("✗", fg="red", bold=True)
-            click.echo(f"  {icon}  {entry['provider']:<20} api_key_env_var is not configured")
+            click.echo(
+                f"  {icon}  {entry['provider']:<20} api_key_env_var is not configured"
+            )
         elif status == "no-auth":
             if show_all:
                 icon = click.style("-", fg="cyan")
-                click.echo(f"  {icon}  {entry['provider']:<20} (no authentication required)")
+                click.echo(
+                    f"  {icon}  {entry['provider']:<20} (no authentication required)"
+                )
         elif status == "disabled":
             if show_all:
                 icon = click.style("-", fg="white", dim=True)
@@ -1530,7 +1573,9 @@ def config_env_check(config_file: Optional[str], fmt: str, show_all: bool):
     if all_set:
         click.secho("  ✓ All required environment variables are set.", fg="green")
     else:
-        missing = [e for e in env_entries if e["status"] in ("missing", "missing-config")]
+        missing = [
+            e for e in env_entries if e["status"] in ("missing", "missing-config")
+        ]
         click.secho(
             f"  ✗ {len(missing)} environment variable(s) are missing or unconfigured.",
             fg="red",
@@ -1598,7 +1643,9 @@ def provider_list(config_file: Optional[str], builtins: bool):
 
     if not config_obj.providers:
         click.echo("No providers configured.")
-        click.echo("Run 'config init' to create a configuration with default providers.")
+        click.echo(
+            "Run 'config init' to create a configuration with default providers."
+        )
         return
 
     click.echo("Configured providers:")
@@ -1606,7 +1653,9 @@ def provider_list(config_file: Optional[str], builtins: bool):
         status = "enabled" if p.enabled else "disabled"
         default_marker = " (default)" if name == config_obj.default_provider else ""
         model_count = len(p.models)
-        click.echo(f"  {p.display_name} ({name}) [{status}]{default_marker} - {model_count} models")
+        click.echo(
+            f"  {p.display_name} ({name}) [{status}]{default_marker} - {model_count} models"
+        )
 
 
 @provider.command("show")
@@ -1676,12 +1725,8 @@ def provider_show(name: str, config_file: Optional[str]):
             if model.supports_vision:
                 features.append("vision")
             feature_str = ", ".join(features) if features else "basic"
-            click.echo(
-                f"    - {model.display_name} ({model_name})"
-            )
-            click.echo(
-                f"      max_tokens={model.max_tokens}, features=[{feature_str}]"
-            )
+            click.echo(f"    - {model.display_name} ({model_name})")
+            click.echo(f"      max_tokens={model.max_tokens}, features=[{feature_str}]")
 
 
 @provider.command("add")
@@ -1957,9 +2002,7 @@ def provider_disable(name: str, config_file: Optional[str]):
     _set_provider_enabled(name, False, config_file)
 
 
-def _set_provider_enabled(
-    name: str, enabled: bool, config_file: Optional[str]
-) -> None:
+def _set_provider_enabled(name: str, enabled: bool, config_file: Optional[str]) -> None:
     """Enable or disable a provider."""
     from src.config import (
         ConfigError,
@@ -2061,7 +2104,11 @@ def provider_update(
         load_config,
         save_config_file,
     )
-    from src.config.manager import ConfigManagerError, ConfigManager, ProviderNotFoundError
+    from src.config.manager import (
+        ConfigManagerError,
+        ConfigManager,
+        ProviderNotFoundError,
+    )
     from src.models import AuthType
 
     path = Path(config_file) if config_file else find_config_file()
@@ -2188,11 +2235,10 @@ def provider_model_list(provider_name: str, config_file: Optional[str], fmt: str
     provider = config_obj.providers[provider_name]
 
     if fmt == "json":
-        data = [
-            model.to_dict()
-            for name, model in sorted(provider.models.items())
-        ]
-        click.echo(json_mod.dumps({"provider": provider_name, "models": data}, indent=2))
+        data = [model.to_dict() for name, model in sorted(provider.models.items())]
+        click.echo(
+            json_mod.dumps({"provider": provider_name, "models": data}, indent=2)
+        )
         return
 
     if not provider.models:
@@ -2354,7 +2400,9 @@ def provider_model_add(
     default=None,
     help="Path to configuration file.",
 )
-def provider_model_remove(provider_name: str, model_name: str, config_file: Optional[str]):
+def provider_model_remove(
+    provider_name: str, model_name: str, config_file: Optional[str]
+):
     """Remove a model from PROVIDER_NAME.
 
     MODEL_NAME is the model identifier to remove.
@@ -2610,9 +2658,7 @@ def provider_model_update(
 
     try:
         save_config_file(config_obj, path)
-        click.echo(
-            f"Model '{model_name}' on provider '{provider_name}' updated:"
-        )
+        click.echo(f"Model '{model_name}' on provider '{provider_name}' updated:")
         for change in changed:
             click.echo(f"  {change}")
     except ConfigError as e:
@@ -2788,10 +2834,7 @@ def validate_config_cmd(
     result = ConfigValidator.validate(config_obj)
 
     # In strict mode, warnings also cause failure
-    has_issues = (
-        result.error_count > 0
-        or (strict and result.warning_count > 0)
-    )
+    has_issues = result.error_count > 0 or (strict and result.warning_count > 0)
 
     if output_format == "json":
         output = {
@@ -2911,9 +2954,7 @@ def test_config_cmd(
         }
         click.echo(json_mod.dumps(output, indent=2))
     else:
-        click.echo(
-            f"Configuration Test Results: {passed}/{len(results)} passed"
-        )
+        click.echo(f"Configuration Test Results: {passed}/{len(results)} passed")
         click.echo("=" * 60)
 
         for r in results:
@@ -3198,16 +3239,20 @@ def cache_warmup(config_path: Optional[str], providers: bool, parallel: bool):
     warmed_caches = []
 
     if providers:
+
         def _load_providers():
             from src.providers import get_builtin_providers
+
             return get_builtin_providers(use_cache=False)
 
         warmer.add("builtin_providers", _load_providers)
         warmed_caches.append("providers")
 
     if config_path:
+
         def _load_config():
             from src.config import load_config
+
             return load_config(path=Path(config_path), validate=False, use_cache=False)
 
         warmer.add(f"config:{config_path}", _load_config)
@@ -3232,7 +3277,9 @@ def cache_warmup(config_path: Optional[str], providers: bool, parallel: bool):
 
     click.echo(f"Warmup complete: {succeeded} succeeded, {failed} failed.")
     for key, success in sorted(results.items()):
-        status = click.style("OK", fg="green") if success else click.style("FAIL", fg="red")
+        status = (
+            click.style("OK", fg="green") if success else click.style("FAIL", fg="red")
+        )
         click.echo(f"  {key}: {status}")
 
 
@@ -3274,7 +3321,9 @@ def cache_info(fmt: str):
                 "current_size": stats.current_size,
                 "stats": stats.to_dict(),
             }
-        click.echo(json_mod.dumps({"caches": info, "total_caches": len(caches)}, indent=2))
+        click.echo(
+            json_mod.dumps({"caches": info, "total_caches": len(caches)}, indent=2)
+        )
         return
 
     if not caches:
@@ -3575,8 +3624,7 @@ def logging_formats():
     reset_logging()
     click.echo("=" * 60)
     click.echo(
-        "Use --log-format <name> with proxy or gateway commands "
-        "to select a format."
+        "Use --log-format <name> with proxy or gateway commands " "to select a format."
     )
 
 
@@ -3665,8 +3713,10 @@ def logging_metrics(fmt: str):
         click.echo("Recent Errors:")
         click.echo("-" * 50)
         for error in report["recent_errors"][-5:]:
-            click.echo(f"  [{error.get('level', 'ERROR')}] {error.get('module', '?')}: "
-                        f"{error.get('message', '?')[:80]}")
+            click.echo(
+                f"  [{error.get('level', 'ERROR')}] {error.get('module', '?')}: "
+                f"{error.get('message', '?')[:80]}"
+            )
 
 
 @logging_group.command("health")
@@ -4011,7 +4061,9 @@ def health():
 
 @health.command("status")
 @click.option(
-    "--format", "-f", "fmt",
+    "--format",
+    "-f",
+    "fmt",
     type=click.Choice(["text", "json"]),
     default="text",
     show_default=True,
@@ -4072,9 +4124,9 @@ def health_status(fmt: str):
             click.echo(f"    Consecutive Failures: {ph.consecutive_failures}")
             if ph.circuit_state:
                 cb_color = (
-                    "green" if ph.circuit_state == "closed"
-                    else "red" if ph.circuit_state == "open"
-                    else "yellow"
+                    "green"
+                    if ph.circuit_state == "closed"
+                    else "red" if ph.circuit_state == "open" else "yellow"
                 )
                 click.echo(
                     f"    Circuit Breaker: "
@@ -4089,19 +4141,23 @@ def health_status(fmt: str):
 
 @health.command("errors")
 @click.option(
-    "--provider", "-p",
+    "--provider",
+    "-p",
     default=None,
     help="Filter errors by provider name.",
 )
 @click.option(
-    "--limit", "-n",
+    "--limit",
+    "-n",
     default=20,
     show_default=True,
     type=int,
     help="Maximum number of errors to show.",
 )
 @click.option(
-    "--format", "-f", "fmt",
+    "--format",
+    "-f",
+    "fmt",
     type=click.Choice(["text", "json"]),
     default="text",
     show_default=True,
@@ -4146,8 +4202,7 @@ def health_errors(provider: Optional[str], limit: int, fmt: str):
 
         click.echo(f"\n  [{i}] {err['provider']} — {err['category']}")
         click.echo(
-            f"      Severity: "
-            f"{click.style(err['severity'].upper(), fg=sev_color)}"
+            f"      Severity: " f"{click.style(err['severity'].upper(), fg=sev_color)}"
         )
         if err["status_code"]:
             click.echo(f"      Status: {err['status_code']}")
@@ -4158,7 +4213,9 @@ def health_errors(provider: Optional[str], limit: int, fmt: str):
 
 @health.command("categories")
 @click.option(
-    "--format", "-f", "fmt",
+    "--format",
+    "-f",
+    "fmt",
     type=click.Choice(["text", "json"]),
     default="text",
     show_default=True,
@@ -4199,7 +4256,9 @@ def health_categories(fmt: str):
 
 @health.command("circuit-breakers")
 @click.option(
-    "--format", "-f", "fmt",
+    "--format",
+    "-f",
+    "fmt",
     type=click.Choice(["text", "json"]),
     default="text",
     show_default=True,
@@ -4243,9 +4302,7 @@ def health_circuit_breakers(fmt: str):
         s_color = state_colors.get(state, "white")
 
         click.echo(f"\n  {name}")
-        click.echo(
-            f"    State: {click.style(state.upper(), fg=s_color, bold=True)}"
-        )
+        click.echo(f"    State: {click.style(state.upper(), fg=s_color, bold=True)}")
         click.echo(
             f"    Failures: {stats['failure_count']}/{stats['failure_threshold']}"
         )
@@ -4254,17 +4311,20 @@ def health_circuit_breakers(fmt: str):
 
 @health.command("reset")
 @click.option(
-    "--errors", "reset_errors",
+    "--errors",
+    "reset_errors",
     is_flag=True,
     help="Reset error tracking statistics.",
 )
 @click.option(
-    "--circuit-breakers", "reset_breakers",
+    "--circuit-breakers",
+    "reset_breakers",
     is_flag=True,
     help="Reset all circuit breakers to CLOSED.",
 )
 @click.option(
-    "--all", "reset_all",
+    "--all",
+    "reset_all",
     is_flag=True,
     help="Reset everything (errors + circuit breakers).",
 )
@@ -4297,7 +4357,9 @@ def health_reset(reset_errors: bool, reset_breakers: bool, reset_all: bool):
 
 @health.command("retry-policies")
 @click.option(
-    "--format", "-f", "fmt",
+    "--format",
+    "-f",
+    "fmt",
     type=click.Choice(["text", "json"]),
     default="text",
     show_default=True,
@@ -4352,9 +4414,7 @@ def health_retry_policies(fmt: str):
         if policy.adaptive:
             state = policy.adaptive.get_state()
             click.echo("    Adaptive: YES")
-            click.echo(
-                f"      Current Max Attempts: {state['current_max_attempts']}"
-            )
+            click.echo(f"      Current Max Attempts: {state['current_max_attempts']}")
             click.echo(
                 f"      Delay Multiplier: {state['current_delay_multiplier']:.1f}x"
             )
@@ -4545,7 +4605,9 @@ def route_resolve(
         click.echo(f"  Fallback used:   {match.fallback_used}")
         click.echo(f"  Resolution time: {match.resolution_time_ms:.3f}ms")
         if match.rule:
-            click.echo(f"  Matched rule:    {match.rule.pattern} -> {match.rule.provider}")
+            click.echo(
+                f"  Matched rule:    {match.rule.pattern} -> {match.rule.provider}"
+            )
         click.echo()
         click.echo("Provider Details:")
         click.echo(f"  Name:         {match.provider_config.display_name}")
@@ -4555,9 +4617,7 @@ def route_resolve(
 
     except Exception as exc:
         if fmt == "json":
-            click.echo(
-                json_mod.dumps({"error": str(exc)}, indent=2)
-            )
+            click.echo(json_mod.dumps({"error": str(exc)}, indent=2))
         else:
             click.secho(f"  Error: {exc}", fg="red")
         raise SystemExit(1)
@@ -4637,10 +4697,14 @@ def route_add(
     config_path = P(config_file) if config_file else P("gateway.yaml")
 
     try:
-        config = load_config(path=config_path if config_path.exists() else None,
-                             validate=False, use_cache=False)
+        config = load_config(
+            path=config_path if config_path.exists() else None,
+            validate=False,
+            use_cache=False,
+        )
     except Exception:
         from src.models import GatewayConfig
+
         config = GatewayConfig()
 
     # Build the rule
@@ -4694,13 +4758,17 @@ def route_remove(pattern: str, provider: str, config_file: Optional[str]):
     from src.config import load_config, save_config_file
 
     config_path = P(config_file) if config_file else P("gateway.yaml")
-    config = load_config(path=config_path if config_path.exists() else None,
-                         validate=False, use_cache=False)
+    config = load_config(
+        path=config_path if config_path.exists() else None,
+        validate=False,
+        use_cache=False,
+    )
 
     rules = config.extra.get("routing_rules", [])
     before = len(rules)
     rules = [
-        r for r in rules
+        r
+        for r in rules
         if not (r.get("pattern") == pattern and r.get("provider") == provider)
     ]
     config.extra["routing_rules"] = rules
@@ -4773,12 +4841,14 @@ def route_test(model: tuple, config_file: Optional[str]):
 
     click.echo()
     stats = router.get_stats()
-    click.echo(f"Total: {stats['total_requests']} | "
-               f"Rules: {stats['rule_matches']} | "
-               f"Model: {stats['model_matches']} | "
-               f"Strategy: {stats['strategy_matches']} | "
-               f"Fallback: {stats['fallback_matches']} | "
-               f"NoRoute: {stats['no_route']}")
+    click.echo(
+        f"Total: {stats['total_requests']} | "
+        f"Rules: {stats['rule_matches']} | "
+        f"Model: {stats['model_matches']} | "
+        f"Strategy: {stats['strategy_matches']} | "
+        f"Fallback: {stats['fallback_matches']} | "
+        f"NoRoute: {stats['no_route']}"
+    )
 
 
 @route_group.command("stats")
@@ -4938,6 +5008,30 @@ def route_stats(fmt: str, config_file: Optional[str]):
     default=None,
     help="Path to gateway configuration file.",
 )
+@click.option(
+    "--remote-config-url",
+    envvar="GATEWAY_REMOTE_CONFIG_URL",
+    default=None,
+    help=(
+        "URL of a remote gateway config document to pull and apply "
+        "(env: GATEWAY_REMOTE_CONFIG_URL). A bare base URL assumes "
+        "/api/gateway/config."
+    ),
+)
+@click.option(
+    "--remote-config-token",
+    envvar="GATEWAY_REMOTE_CONFIG_TOKEN",
+    default=None,
+    help="Bearer token for the remote config endpoint (env: GATEWAY_REMOTE_CONFIG_TOKEN).",
+)
+@click.option(
+    "--remote-config-interval",
+    envvar="GATEWAY_REMOTE_CONFIG_INTERVAL",
+    default=60.0,
+    show_default=True,
+    type=float,
+    help="Seconds between remote config pulls (env: GATEWAY_REMOTE_CONFIG_INTERVAL).",
+)
 def route_serve(
     host: str,
     port: int,
@@ -4951,6 +5045,9 @@ def route_serve(
     max_rpm: int,
     no_auth: bool,
     config_file: Optional[str],
+    remote_config_url: Optional[str],
+    remote_config_token: Optional[str],
+    remote_config_interval: float,
 ):
     """Start the multi-provider routing gateway server.
 
@@ -4989,8 +5086,8 @@ def route_serve(
     import os
     from pathlib import Path as P
 
-    from src.config import load_config
-    from src.gateway import run_gateway
+    from src.config import find_config_file, load_config
+    from src.gateway import apply_config, create_gateway_server, run_gateway
     from src.interceptor import create_default_chain
 
     log_level = "debug" if verbose else "info"
@@ -5020,11 +5117,26 @@ def route_serve(
         for pname, prov in sorted(enabled_providers.items()):
             marker = " *" if pname == config.default_provider else "  "
             model_info = f" [model: {prov.default_model}]" if prov.default_model else ""
-            click.echo(f"  {marker} {prov.display_name} ({pname}) -> {prov.api_base}{model_info}")
+            click.echo(
+                f"  {marker} {prov.display_name} ({pname}) -> {prov.api_base}{model_info}"
+            )
     click.echo(f"  Timeout:   {timeout}s")
     click.echo(f"  Retries:   {max_retries} (base delay: {retry_delay}s)")
     click.echo(f"  Rate limit:{f' {max_rpm} rpm/client' if max_rpm else ' disabled'}")
     click.echo(f"  Auth:      {'disabled (--no-auth)' if no_auth else 'required'}")
+    if remote_config_url and not remote_config_token:
+        click.secho(
+            "Warning: --remote-config-url set without --remote-config-token; "
+            "remote config pull disabled (the endpoint requires a bearer token).",
+            fg="yellow",
+            err=True,
+        )
+        remote_config_url = None
+    if remote_config_url:
+        click.echo(
+            f"  Remote cfg: pulling from {remote_config_url} "
+            f"every {remote_config_interval:g}s"
+        )
     click.echo()
     click.echo("Internal endpoints:")
     click.echo(f"  GET  http://{host}:{port}/health")
@@ -5037,7 +5149,25 @@ def route_serve(
         len(enabled_providers),
     )
 
-    run_gateway(
+    if not remote_config_url:
+        run_gateway(
+            config,
+            host=host,
+            port=port,
+            upstream_timeout=timeout,
+            max_request_size=max_request_size,
+            max_retries=max_retries,
+            retry_base_delay=retry_delay,
+            max_rpm=max_rpm,
+            require_auth=not no_auth,
+        )
+        return
+
+    # Remote config pull mode: create the server (instead of the blocking
+    # run_gateway) so the poller can hot-apply pulled configs onto it.
+    from src.remote_config import RemoteConfigPuller
+
+    server = create_gateway_server(
         config,
         host=host,
         port=port,
@@ -5048,6 +5178,30 @@ def route_serve(
         max_rpm=max_rpm,
         require_auth=not no_auth,
     )
+    # Persist pulled configs only when a config file path is resolvable, so
+    # restarts and `route resolve -c` see the pulled state. A GATEWAY_CONFIG
+    # path that doesn't exist yet is honored — the poller creates it.
+    persist_path = config_path or find_config_file()
+    if persist_path is None and os.environ.get("GATEWAY_CONFIG"):
+        persist_path = P(os.environ["GATEWAY_CONFIG"])
+    puller = RemoteConfigPuller(
+        remote_config_url,
+        remote_config_token,
+        interval=remote_config_interval,
+        config_path=persist_path,
+        on_apply=lambda cfg: apply_config(
+            server, cfg, max_rpm=max_rpm, require_auth=not no_auth
+        ),
+    )
+    puller.start()
+    logger.info("Starting gateway on %s:%d — press Ctrl+C to stop", host, port)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        logger.info("Gateway shutting down")
+    finally:
+        puller.stop()
+        server.shutdown()
 
 
 if __name__ == "__main__":

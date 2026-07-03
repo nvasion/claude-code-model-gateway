@@ -41,6 +41,28 @@ GATEWAY_LOG_FILE=/var/log/claude-code-model-gateway/gateway.log
 # OPENAI_API_KEY=sk-...
 # GOOGLE_API_KEY=AIza...
 # AZURE_OPENAI_API_KEY=...
+# OPENROUTER_API_KEY=sk-or-...
+# DO_INFERENCE_API_KEY=...
+
+# ---------------------------------------------------------------------------
+# Remote config pull (centrally managed routing)
+# When GATEWAY_REMOTE_CONFIG_URL is set, `route serve` polls that URL and
+# applies the providers/routing rules it returns, live. A bare base URL
+# assumes the /api/gateway/config path. The token is sent as a bearer header.
+# The remote never ships credentials — the provider API keys above must ALSO
+# be set here for routed providers.
+# Example producer: AI Project Factory (token = its ai.gateway_pull_token
+# setting; the URL is the FACTORY API's port, NOT this gateway's port — if
+# both run on one host, GATEWAY_PORT above must differ, e.g. gateway 3001,
+# Factory 8080).
+# Set GATEWAY_CONFIG (below) to a writable path, e.g.
+# /var/lib/claude-code-model-gateway/gateway.yaml, so pulled config persists
+# across restarts (/etc and /opt are read-only under the systemd unit).
+# ---------------------------------------------------------------------------
+
+# GATEWAY_REMOTE_CONFIG_URL=http://127.0.0.1:8080
+# GATEWAY_REMOTE_CONFIG_TOKEN=change-me
+# GATEWAY_REMOTE_CONFIG_INTERVAL=60
 
 # ---------------------------------------------------------------------------
 # Advanced settings

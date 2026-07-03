@@ -80,7 +80,6 @@ from src.router import (
 )
 from src.translators.registry import get_registry
 
-
 # ---------------------------------------------------------------------------
 # Format detection helpers
 # ---------------------------------------------------------------------------
@@ -114,6 +113,7 @@ def _detect_source_format(path: str) -> str:
 def _get_provider_format(provider_name: str) -> str:
     """Return the API format for a given provider."""
     return _PROVIDER_FORMAT.get(provider_name, "openai")
+
 
 logger = get_logger("gateway")
 
@@ -187,9 +187,7 @@ class GatewayStats:
         """Increment forwarded counter for a provider."""
         with self._lock:
             self.requests_forwarded += 1
-            self.provider_counts[provider] = (
-                self.provider_counts.get(provider, 0) + 1
-            )
+            self.provider_counts[provider] = self.provider_counts.get(provider, 0) + 1
 
     def record_rejected(self) -> None:
         """Increment rejected counter."""
@@ -290,7 +288,9 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
 
     def _handle_health(self) -> None:
         """Respond to GET /health with a simple health check."""
-        body = json.dumps({"status": "ok", "service": "claude-code-model-gateway"}).encode()
+        body = json.dumps(
+            {"status": "ok", "service": "claude-code-model-gateway"}
+        ).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -370,9 +370,7 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
             return
 
         # Parse request headers (lowercase keys)
-        headers: Dict[str, str] = {
-            k.lower(): v for k, v in self.headers.items()
-        }
+        headers: Dict[str, str] = {k.lower(): v for k, v in self.headers.items()}
 
         # ------------------------------------------------------------------ #
         # Extract model (from body, then path)
@@ -483,6 +481,7 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
             _dedup_lock = getattr(self.__class__, "_dedup_lock", None)
             if _dedup_lock is None:
                 import threading as _threading
+
                 self.__class__._dedup_lock = _threading.Lock()
                 self.__class__._dedup_cache: Dict[str, float] = {}
                 _dedup_lock = self.__class__._dedup_lock
@@ -504,7 +503,8 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
                 now = time.time()
                 # Clean old entries
                 self.__class__._dedup_cache = {
-                    k: v for k, v in self.__class__._dedup_cache.items()
+                    k: v
+                    for k, v in self.__class__._dedup_cache.items()
                     if now - v < 30.0
                 }
                 if dedup_key in self.__class__._dedup_cache:
@@ -512,7 +512,9 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
                         "gateway: dropping duplicate request (%s) — same message within 30s",
                         ctx.model or "",
                     )
-                    self._send_error_response(529, "overloaded", "Model temporarily unavailable")
+                    self._send_error_response(
+                        529, "overloaded", "Model temporarily unavailable"
+                    )
                     return
                 self.__class__._dedup_cache[dedup_key] = now
 
@@ -545,20 +547,30 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
             except Exception as exc:
                 logger.error("gateway: request translation failed: %s", exc)
                 self._send_error_response(
-                    500, "translation_error", f"Request format translation failed: {exc}"
+                    500,
+                    "translation_error",
+                    f"Request format translation failed: {exc}",
                 )
                 if self.stats:
                     self.stats.record_error()
                 return
 
         # Store translation context for response handling
-        self._translation_ctx = {
-            "needs_translation": needs_translation,
-            "source_format": source_format,
-            "target_format": target_format,
-            "model": provider_config.default_model,
-            "is_streaming": effective_body_dict.get("stream", False) if effective_body_dict else False,
-        } if needs_translation else None
+        self._translation_ctx = (
+            {
+                "needs_translation": needs_translation,
+                "source_format": source_format,
+                "target_format": target_format,
+                "model": provider_config.default_model,
+                "is_streaming": (
+                    effective_body_dict.get("stream", False)
+                    if effective_body_dict
+                    else False
+                ),
+            }
+            if needs_translation
+            else None
+        )
 
         # ------------------------------------------------------------------ #
         # Build upstream target URL
@@ -585,7 +597,10 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
                 upstream_headers[header_name] = headers[header_name]
         # Only forward anthropic-version if NOT translating to a different format
         if not needs_translation:
-            if "anthropic-version" in headers and "anthropic-version" not in upstream_headers:
+            if (
+                "anthropic-version" in headers
+                and "anthropic-version" not in upstream_headers
+            ):
                 upstream_headers["anthropic-version"] = headers["anthropic-version"]
 
         # ------------------------------------------------------------------ #
@@ -682,17 +697,23 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
                 body_bytes = self.rfile.read(content_length)
             except Exception as exc:
                 logger.warning("gateway: failed to read request body: %s", exc)
-                self._send_error_response(400, "bad_request", "Could not read request body.")
+                self._send_error_response(
+                    400, "bad_request", "Could not read request body."
+                )
                 return None, None
 
         body_dict: Optional[Dict[str, Any]] = None
         if body_bytes:
             content_type = self.headers.get("Content-Type", "")
-            if "application/json" in content_type or body_bytes.lstrip().startswith(b"{"):
+            if "application/json" in content_type or body_bytes.lstrip().startswith(
+                b"{"
+            ):
                 try:
                     body_dict = json.loads(body_bytes.decode("utf-8"))
                 except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-                    logger.debug("gateway: non-JSON body (ok for some endpoints): %s", exc)
+                    logger.debug(
+                        "gateway: non-JSON body (ok for some endpoints): %s", exc
+                    )
                     # Not a fatal error — some endpoints may not require JSON
 
         return body_bytes, body_dict
@@ -706,6 +727,7 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
         if self.interceptor_chain is None:
             # No chain configured — pass through without any interception.
             from src.interceptor import InterceptResult, InterceptAction
+
             return InterceptResult(action=InterceptAction.SKIP)
 
         try:
@@ -717,6 +739,7 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
                 exc_info=True,
             )
             from src.interceptor import InterceptResult, InterceptAction
+
             return InterceptResult(action=InterceptAction.SKIP)
 
     # ------------------------------------------------------------------ #
@@ -831,7 +854,9 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
             if payload.strip() == "[DONE]":
                 # Ensure message_stop was sent
                 if not sent_message_stop:
-                    stop_event = 'event: message_stop\ndata: {"type": "message_stop"}\n\n'
+                    stop_event = (
+                        'event: message_stop\ndata: {"type": "message_stop"}\n\n'
+                    )
                     sent_message_stop = True
                     return _emit(stop_event)
                 return True
@@ -841,9 +866,7 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
             except json.JSONDecodeError:
                 return True
 
-            events = translator.format_sse_events(
-                chunk, model=model, is_first=is_first
-            )
+            events = translator.format_sse_events(chunk, model=model, is_first=is_first)
             is_first = False
 
             for event_text in events:
@@ -939,22 +962,34 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
 
         try:
             # message_start
-            _write(f'event: message_start\ndata: {json.dumps({"type": "message_start", "message": {"id": msg_id, "type": "message", "role": "assistant", "content": [], "model": model, "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": usage.get("input_tokens", 0), "output_tokens": 0}}})}\n\n')
+            _write(
+                f'event: message_start\ndata: {json.dumps({"type": "message_start", "message": {"id": msg_id, "type": "message", "role": "assistant", "content": [], "model": model, "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": usage.get("input_tokens", 0), "output_tokens": 0}}})}\n\n'
+            )
 
             # content_block_start
-            _write(f'event: content_block_start\ndata: {json.dumps({"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}})}\n\n')
+            _write(
+                f'event: content_block_start\ndata: {json.dumps({"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}})}\n\n'
+            )
 
             # content_block_delta — send full text in one delta
-            _write(f'event: content_block_delta\ndata: {json.dumps({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text}})}\n\n')
+            _write(
+                f'event: content_block_delta\ndata: {json.dumps({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text}})}\n\n'
+            )
 
             # content_block_stop
-            _write(f'event: content_block_stop\ndata: {json.dumps({"type": "content_block_stop", "index": 0})}\n\n')
+            _write(
+                f'event: content_block_stop\ndata: {json.dumps({"type": "content_block_stop", "index": 0})}\n\n'
+            )
 
             # message_delta
-            _write(f'event: message_delta\ndata: {json.dumps({"type": "message_delta", "delta": {"stop_reason": stop_reason, "stop_sequence": None}, "usage": {"output_tokens": usage.get("output_tokens", 0)}})}\n\n')
+            _write(
+                f'event: message_delta\ndata: {json.dumps({"type": "message_delta", "delta": {"stop_reason": stop_reason, "stop_sequence": None}, "usage": {"output_tokens": usage.get("output_tokens", 0)}})}\n\n'
+            )
 
             # message_stop
-            _write(f'event: message_stop\ndata: {json.dumps({"type": "message_stop"})}\n\n')
+            _write(
+                f'event: message_stop\ndata: {json.dumps({"type": "message_stop"})}\n\n'
+            )
 
             self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, OSError):
@@ -1075,13 +1110,13 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
                     timeout=self.upstream_timeout,
                 )
         except Exception as exc:
-            raise NetworkError(f"Failed to create connection to {host}:{port}: {exc}") from exc
+            raise NetworkError(
+                f"Failed to create connection to {host}:{port}: {exc}"
+            ) from exc
 
         # Filter out hop-by-hop and internal gateway headers
         forwarded_headers = {
-            k: v
-            for k, v in headers.items()
-            if k.lower() not in HOP_BY_HOP_HEADERS
+            k: v for k, v in headers.items() if k.lower() not in HOP_BY_HOP_HEADERS
         }
 
         try:
@@ -1094,7 +1129,9 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
         except ssl.SSLError as exc:
             raise GatewaySSLError(f"SSL error connecting to {host}: {exc}") from exc
         except (ConnectionRefusedError, OSError) as exc:
-            raise NetworkError(f"Cannot connect to upstream {host}:{port}: {exc}") from exc
+            raise NetworkError(
+                f"Cannot connect to upstream {host}:{port}: {exc}"
+            ) from exc
 
         try:
             status = response.status
@@ -1102,7 +1139,11 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
             is_streaming = self._is_streaming_response(response)
             translation_ctx = getattr(self, "_translation_ctx", None)
 
-            if translation_ctx and translation_ctx["needs_translation"] and status < 400:
+            if (
+                translation_ctx
+                and translation_ctx["needs_translation"]
+                and status < 400
+            ):
                 # ---- Translated response path ---- #
                 client_wants_stream = translation_ctx.get("is_streaming", False)
                 # Only treat as SSE if Content-Type says so (not just chunked encoding)
@@ -1139,7 +1180,9 @@ class GatewayRequestHandler(http.server.BaseHTTPRequestHandler):
                     self._emit_json_as_sse(resp_body, translation_ctx)
                 else:
                     resp_body = response.read()
-                    translated = self._translate_response_body(resp_body, translation_ctx)
+                    translated = self._translate_response_body(
+                        resp_body, translation_ctx
+                    )
                     self.send_response(status, reason)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(translated)))
@@ -1377,6 +1420,47 @@ def create_gateway_server(
         upstream_timeout,
     )
     return server
+
+
+def apply_config(
+    server: ThreadedGatewayServer,
+    config: GatewayConfig,
+    *,
+    max_rpm: int = 0,
+    model_aliases: Optional[Dict[str, str]] = None,
+    require_auth: bool = True,
+) -> None:
+    """Hot-swap a running server's config and interceptor chain.
+
+    Rebuilds the default interceptor chain from *config* (the serving path
+    routes via the chain's ModelRoutingInterceptor, not a standalone Router)
+    and swaps it on both the handler class and the server instance. Requests
+    already in flight keep the chain they started with; new requests see the
+    new one. Stats are preserved.
+
+    Args:
+        server: The running server returned by :func:`create_gateway_server`.
+        config: The new gateway configuration to apply.
+        max_rpm: Per-client rate limit, matching the serve-time setting.
+        model_aliases: Model alias map, matching the serve-time setting.
+        require_auth: Auth requirement, matching the serve-time setting.
+    """
+    chain = create_default_chain(
+        config=config,
+        max_rpm=max_rpm,
+        model_aliases=model_aliases,
+        require_auth=require_auth,
+    )
+    handler_class = server.RequestHandlerClass
+    handler_class.gateway_config = config  # type: ignore[attr-defined]
+    handler_class.interceptor_chain = chain  # type: ignore[attr-defined]
+    server.gateway_config = config  # type: ignore[attr-defined]
+    server.interceptor_chain = chain  # type: ignore[attr-defined]
+    logger.info(
+        "Gateway config hot-applied (providers=%d, default=%s)",
+        len(config.get_enabled_providers()),
+        config.default_provider,
+    )
 
 
 def run_gateway(
